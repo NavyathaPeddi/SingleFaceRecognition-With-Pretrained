@@ -13,9 +13,18 @@ MODEL_DIR = "models"
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(MODEL_DIR, exist_ok=True)
 
+device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
+mtcnn = MTCNN(
+    image_size=160,
+    margin=20,
+    keep_all=False,
+    device=device
+)
 
-facenet = InceptionResnetV1(pretrained='vggface2').eval()
+facenet = InceptionResnetV1(
+    pretrained='vggface2'
+).eval().to(device)
 
 def preprocess_image(path):
     image = Image.open(path).convert('RGB')
