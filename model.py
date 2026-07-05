@@ -1,11 +1,10 @@
 
 from flask import Flask, request, render_template
-from facenet_pytorch import InceptionResnetV1
+from facenet_pytorch import MTCNN, InceptionResnetV1
 from torchvision import transforms
 from PIL import Image
 import os
 import torch
-import gdown
 
 app = Flask(__name__)
 
@@ -14,24 +13,16 @@ MODEL_DIR = "models"
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(MODEL_DIR, exist_ok=True)
 
-facenet_drive_url="https://drive.google.com/uc?export=download&id=1PazvxYJBUtroAzDsTkPVv63GUnSI1VKX"
 
-facenet_path = os.path.join(MODEL_DIR, "facenet_vggface2.pth")
-
-if not os.path.exists(facenet_path):
-    print("Downloading FaceNet model...")
-    gdown.download(facenet_drive_url, facenet_path, quiet=False)
 
 facenet = InceptionResnetV1(pretrained='vggface2').eval()
 
-def preprocess_image(image_file, img_size=(160, 160)):
-    image = Image.open(image_file).convert("RGB")
-    transform = transforms.Compose([
-        transforms.Resize(img_size),
-        transforms.ToTensor(),
-        transforms.Normalize(mean=[0.5, 0.5, 0.5], std=[0.5, 0.5, 0.5])
-    ])
-    return transform(image).unsqueeze(0)
+def preprocess_image(path):
+    image = Image.open(path).convert('RGB')
+    face = mtcnn(image)
+    if face is None:
+        return None
+    return face.unsqueeze(0).to(device)
 
 def cosine_similarity(embedding1, embedding2):
     embedding1 = embedding1 / torch.norm(embedding1)
